@@ -1,0 +1,23 @@
+services:
+  qr-sms-tool:
+    image: zszken/qr-sms-tool:latest
+    # 如需在本地直接从源码构建，取消下面一行注释：
+    # build: .
+    container_name: qr-sms-tool
+    init: true
+    shm_size: "512m"
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # 默认仅绑定宿主机 127.0.0.1，避免一次性验证工具暴露至公网
+      - "127.0.0.1:8765:8765"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8765
+      # 后台保持 Google 验证页转圈等待的超时时间（秒，默认 300 即 5 分钟，支持 30~900）
+      - SESSION_TTL_SECONDS=300
+      # 若电脑浏览器通过代理访问 Google，建议填写同一代理地址使后台会话保持相同出口 IP：
+      # - PROXY_URL=http://host.docker.internal:7890
+      # - HTTP_PROXY=http://host.docker.internal:7890
+      # - HTTPS_PROXY=http://host.docker.internal:7890

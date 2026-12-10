@@ -1,0 +1,2586 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cream">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>短信指令提取器 · 本机二维码解析工具</title>
+  <style>
+    :root {
+      /* Claude-design-analysis 暖奶油编辑风 Token */
+      --color-primary: #cc785c;
+      --color-primary-active: #a9583e;
+      --color-primary-disabled: #e6dfd8;
+      --color-primary-ring: rgba(204, 120, 92, 0.18);
+      --color-ink: #141413;
+      --color-body-strong: #252523;
+      --color-body: #3d3d3a;
+      --color-muted: #6c6a64;
+      --color-muted-on-card: #595751;
+      --color-muted-soft: #8e8b82;
+      --color-hairline: #e6dfd8;
+      --color-hairline-soft: #ebe6df;
+      --color-canvas: #faf9f5;
+      --color-surface-soft: #f5f0e8;
+      --color-surface-card: #efe9de;
+      --color-surface-cream-strong: #e8e0d2;
+      --color-on-primary: #ffffff;
+      --color-accent-teal: #5db8a6;
+
+      /* 浅色卡片语义状态（均满足 WCAG AA >= 4.5:1） */
+      --color-success-bg: #edf5ee;
+      --color-success-border: #c5dec8;
+      --color-success-text: #1f5c2d;
+      --color-success-icon: #3c8c4f;
+      --color-warn-bg: #fdf5e8;
+      --color-warn-border: #ebd1a7;
+      --color-warn-text: #855209;
+      --color-danger-bg: #fdf2f2;
+      --color-danger-border: #f2c6c6;
+      --color-danger-text: #9e2a2a;
+
+      /* 取景台、骨架屏与品牌星芒 */
+      --color-stage-dot: rgba(142, 139, 130, 0.28);
+      --color-crop-scrim: rgba(20, 20, 19, 0.44);
+      --color-crop-fill: rgba(204, 120, 92, 0.1);
+      --color-scan-tail: rgba(204, 120, 92, 0.16);
+      --color-selection: rgba(204, 120, 92, 0.22);
+      --color-skeleton-a: #ebe6df;
+      --color-skeleton-b: #f7f4ee;
+      --color-img-shadow: rgba(20, 20, 19, 0.08);
+      --color-mark-bg: transparent;
+      --color-mark-ink: #141413;
+
+      /* 字体栈 Token：衬线展示（weight 400）+ 人文无衬线正文 + 等宽数据 */
+      --font-display: "Copernicus", "Tiempos Headline", "Iowan Old Style", "Cormorant Garamond", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      --font-sans: "StyreneB", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+      /* 圆角阶梯 Token */
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-pill: 9999px;
+
+      /* 间距阶梯 Token（4px 基准） */
+      --space-xxs: 4px;
+      --space-xs: 8px;
+      --space-sm: 12px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 可选夜间全暗外观（仅用户点击切换时启用，默认锚定暖奶油画布） */
+    html[data-theme="night"] {
+      --color-canvas: #141413;
+      --color-surface-soft: #1b1a18;
+      --color-surface-card: #21201d;
+      --color-surface-cream-strong: #2c2a26;
+      --color-ink: #faf9f5;
+      --color-body-strong: #f0eee8;
+      --color-body: #d3d0c8;
+      --color-muted: #a09d96;
+      --color-muted-on-card: #aca9a2;
+      --color-muted-soft: #8e8b82;
+      --color-hairline: #2f2d29;
+      --color-hairline-soft: #262421;
+      --color-primary-disabled: #2e2b27;
+      --color-success-bg: #1b271e;
+      --color-success-border: #2f4b36;
+      --color-success-text: #d7f3dc;
+      --color-success-icon: #5db872;
+      --color-warn-bg: #2a2216;
+      --color-warn-border: #524022;
+      --color-warn-text: #f3c885;
+      --color-danger-bg: #2c1a19;
+      --color-danger-border: #5a2c29;
+      --color-danger-text: #f3a1a1;
+      --color-stage-dot: rgba(160, 157, 150, 0.2);
+      --color-skeleton-a: #24221f;
+      --color-skeleton-b: #2e2c28;
+      --color-mark-bg: #faf9f5;
+      --color-mark-ink: #141413;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--color-selection);
+      color: var(--color-ink);
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--color-canvas);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.5;
+      caret-color: var(--color-primary);
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+
+    button, input, a {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    /* 顶部导航栏：紧凑 50px 高，暖奶油基底 */
+    .top-nav {
+      width: 100%;
+      background: var(--color-canvas);
+      border-bottom: 1px solid var(--color-hairline-soft);
+    }
+
+    .top-nav-inner {
+      max-width: 960px;
+      min-height: 50px;
+      margin: 0 auto;
+      padding: var(--space-xs) var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--color-ink);
+    }
+
+    /* Anthropic 风格黑色放射星芒前缀 */
+    .spike-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: var(--radius-sm);
+      background: var(--color-mark-bg);
+      color: var(--color-mark-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .spike-mark svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .wordmark-text {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+      color: var(--color-ink);
+    }
+
+    .nav-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--color-surface-card);
+      color: var(--color-ink);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .badge-pill--subtle {
+      background: var(--color-surface-soft);
+      color: var(--color-body);
+    }
+
+    .badge-pill code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .teal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent-teal);
+      flex-shrink: 0;
+    }
+
+    .btn-icon-circular {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+      color: var(--color-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-icon-circular:active {
+      background: var(--color-surface-card);
+    }
+
+    .btn-icon-circular svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* 主体页面容器：紧凑 960px 宽 */
+    .page-shell {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-lg) 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 编辑风导语带：紧凑衬线 400 字重 + 负字距 */
+    .editorial-header {
+      max-width: 640px;
+    }
+
+    .editorial-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.18;
+      letter-spacing: -0.4px;
+      color: var(--color-ink);
+    }
+
+    .editorial-lead {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--color-body);
+    }
+
+    /* 主双栏工作台：紧凑双栏，自然贴合内容高度不强行拉长 */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.94fr) minmax(340px, 1.06fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+
+    .input-card {
+      background: var(--color-surface-card);
+      color: var(--color-ink);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      min-width: 0;
+      transition: border-color 200ms var(--ease-out);
+    }
+
+    .input-card.is-paste-flash {
+      border-color: var(--color-primary);
+    }
+
+    .output-card {
+      background: var(--color-surface-soft);
+      color: var(--color-ink);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      border: 1px solid var(--color-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1.25;
+      letter-spacing: -0.25px;
+      color: var(--color-ink);
+    }
+
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--color-surface-cream-strong);
+      color: var(--color-body-strong);
+      font-size: 11.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .output-card .card-badge {
+      background: var(--color-surface-card);
+    }
+
+    .card-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes stateReveal {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .state-enter {
+      animation: stateReveal 180ms var(--ease-out) both;
+    }
+
+    /* 左栏空态拖拽区 */
+    .drop-zone {
+      position: relative;
+      flex: 1;
+      min-height: 264px;
+      border: 1px dashed var(--color-muted-soft);
+      border-radius: var(--radius-lg);
+      background: var(--color-canvas);
+      padding: 20px var(--space-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .drop-zone.is-dragover {
+      border: 1.5px solid var(--color-primary);
+      background: var(--color-surface-soft);
+      box-shadow: 0 0 0 3px var(--color-primary-ring);
+    }
+
+    .line-art-icon {
+      width: 46px;
+      height: 46px;
+      margin-bottom: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--color-ink);
+    }
+
+    .line-art-icon svg {
+      width: 42px;
+      height: 42px;
+    }
+
+    .drop-heading {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--color-ink);
+    }
+
+    .drop-shortcut {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      color: var(--color-body);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--color-ink);
+      background: var(--color-surface-soft);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-xs);
+    }
+
+    .output-card kbd {
+      background: var(--color-canvas);
+    }
+
+    .drop-hint {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--color-muted);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* 紧凑设计系统按钮规范 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+    }
+
+    .btn--primary {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+
+    .btn--primary:active:not(:disabled),
+    .btn--primary:hover:not(:disabled) {
+      background: var(--color-primary-active);
+    }
+
+    .btn--primary:disabled {
+      background: var(--color-primary-disabled);
+      color: var(--color-muted);
+    }
+
+    .btn--secondary {
+      background: var(--color-canvas);
+      color: var(--color-ink);
+      border-color: var(--color-hairline);
+    }
+
+    .btn--secondary:active:not(:disabled),
+    .btn--secondary:hover:not(:disabled) {
+      background: var(--color-surface-card);
+    }
+
+    .btn--secondary:disabled {
+      opacity: 0.52;
+    }
+
+    .btn--text {
+      background: transparent;
+      color: var(--color-body-strong);
+      min-height: 28px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .btn--text:active:not(:disabled),
+    .btn--text:hover:not(:disabled) {
+      background: var(--color-surface-cream-strong);
+    }
+
+    .btn--compact {
+      min-height: 28px;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn--copied {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      border-color: var(--color-primary);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* 左栏已选图片预览与框选裁剪态 */
+    .preview-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 264px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .file-meta {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 155px;
+    }
+
+    .file-size {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--color-muted-on-card);
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .preview-bar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xxs);
+    }
+
+    .preview-stage {
+      position: relative;
+      flex: 1;
+      min-height: 184px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-hairline);
+      background-color: var(--color-canvas);
+      background-image: radial-gradient(var(--color-stage-dot) 1px, transparent 1px);
+      background-size: 14px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 12px 34px;
+      overflow: hidden;
+    }
+
+    .crop-viewport {
+      position: relative;
+      display: inline-flex;
+      max-width: 100%;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: 0 1px 3px var(--color-img-shadow);
+    }
+
+    .crop-viewport img {
+      max-width: 100%;
+      max-height: 174px;
+      width: auto;
+      height: auto;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .crop-selection {
+      position: absolute;
+      border: 1.5px solid var(--color-primary);
+      background: var(--color-crop-fill);
+      box-shadow: 0 0 0 9999px var(--color-crop-scrim);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .scan-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 16px;
+      background: linear-gradient(180deg, transparent 0%, var(--color-scan-tail) 84%, var(--color-primary) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .preview-stage.is-scanning .scan-beam {
+      opacity: 1;
+      animation: scanSweep 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes scanSweep {
+      0% { top: 4%; }
+      100% { top: 96%; }
+    }
+
+    .stage-footer {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      pointer-events: none;
+    }
+
+    .stage-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--color-surface-soft);
+      border: 1px solid var(--color-hairline);
+      color: var(--color-body);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .stage-chip--mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-chip svg {
+      width: 12px;
+      height: 12px;
+      color: var(--color-primary);
+      flex-shrink: 0;
+    }
+
+    .preview-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .preview-actions .btn {
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+
+    /* 右栏清爽浅暖卡片：空态 / 加载 / 提取结果 / 手动与错误 */
+    .result-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .empty-guide {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .empty-top {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .empty-lead {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-body);
+      max-width: 52ch;
+    }
+
+    .guide-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .guide-step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .guide-step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 11.5px;
+      top: 27px;
+      bottom: -10px;
+      width: 1px;
+      background: var(--color-hairline);
+      pointer-events: none;
+    }
+
+    .guide-num {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-card);
+      border: 1px solid var(--color-hairline);
+      color: var(--color-ink);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .guide-title {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--color-ink);
+      margin-bottom: 1px;
+    }
+
+    .guide-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--color-muted-on-card);
+      line-height: 1.45;
+    }
+
+    .empty-preview-slots {
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--color-hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: var(--space-xs);
+    }
+
+    .preview-placeholder {
+      padding: 8px 11px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--color-hairline);
+      background: var(--color-canvas);
+    }
+
+    .preview-placeholder-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--color-muted);
+      margin-bottom: 2px;
+    }
+
+    .preview-placeholder-val {
+      display: block;
+      font-size: 12px;
+      color: var(--color-muted-on-card);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 加载状态 */
+    .loading-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .progress-list {
+      list-style: none;
+      margin: 0;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--color-muted);
+    }
+
+    .progress-item.is-active {
+      color: var(--color-ink);
+      font-weight: 500;
+    }
+
+    .progress-item.is-done {
+      color: var(--color-success-text);
+    }
+
+    .progress-indicator {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .spinner-ring {
+      width: 15px;
+      height: 15px;
+      border: 2px solid var(--color-hairline);
+      border-top-color: var(--color-primary);
+      border-radius: var(--radius-pill);
+      animation: spin 750ms linear infinite;
+    }
+
+    .idle-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background: var(--color-muted-soft);
+    }
+
+    .skeleton-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .skeleton-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .skeleton-line {
+      height: 12px;
+      border-radius: var(--radius-xs);
+      background: linear-gradient(90deg, var(--color-skeleton-a) 25%, var(--color-skeleton-b) 50%, var(--color-skeleton-a) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+
+    .skeleton-line--label { width: 72px; }
+    .skeleton-line--value { height: 40px; border-radius: var(--radius-md); }
+    .skeleton-line--body { height: 82px; border-radius: var(--radius-md); }
+
+    .loading-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--color-muted-on-card);
+    }
+
+    /* 浅色面板状态横幅 */
+    .notice-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .notice-banner svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .notice-banner--success {
+      background: var(--color-success-bg);
+      border-color: var(--color-success-border);
+      color: var(--color-success-text);
+    }
+
+    .notice-banner--success svg {
+      color: var(--color-success-icon);
+    }
+
+    .notice-banner--warn {
+      background: var(--color-warn-bg);
+      border-color: var(--color-warn-border);
+      color: var(--color-warn-text);
+    }
+
+    .notice-banner--danger {
+      background: var(--color-danger-bg);
+      border-color: var(--color-danger-border);
+      color: var(--color-danger-text);
+    }
+
+    .notice-banner--polling {
+      align-items: center;
+      background: var(--color-canvas);
+      border-color: var(--color-hairline);
+      color: var(--color-body-strong);
+    }
+
+    .spinner-ring--banner {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .notice-banner-text {
+      flex: 1;
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn--banner-stop {
+      flex-shrink: 0;
+      min-height: 24px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      border-radius: var(--radius-sm);
+      color: var(--color-muted-on-card);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface-soft);
+    }
+
+    .btn--banner-stop:hover:not(:disabled),
+    .btn--banner-stop:active:not(:disabled) {
+      background: var(--color-surface-card);
+      color: var(--color-ink);
+    }
+
+    .notice-title {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    /* 成功状态：专注接收号码与发送内容 */
+    .result-stack {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .field-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    .field-label-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+
+    .soft-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.35;
+      background: var(--color-surface-card);
+      color: var(--color-muted-on-card);
+    }
+
+    .soft-chip--warn {
+      background: var(--color-warn-bg);
+      border: 1px solid var(--color-warn-border);
+      color: var(--color-warn-text);
+    }
+
+    .data-box {
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink);
+      word-break: break-word;
+      user-select: all;
+    }
+
+    .data-box--recipient {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .data-box--body {
+      font-size: 13.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      min-height: 84px;
+    }
+
+    .data-box--url {
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      color: var(--color-body);
+    }
+
+    /* 成功态底部精简操作条 */
+    .result-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--color-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    .shortcut-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--color-muted);
+    }
+
+    .shortcut-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .shortcut-item kbd {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      font-size: 10.5px;
+    }
+
+    /* 手动验证与错误恢复区 */
+    .recovery-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .recovery-tip {
+      margin: 0;
+      font-size: 13px;
+      color: var(--color-body);
+      line-height: 1.5;
+    }
+
+    .recovery-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    /* 底部安全承诺区 */
+    .trust-footer {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      padding-top: 14px;
+      border-top: 1px solid var(--color-hairline);
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      font-size: 12px;
+      color: var(--color-muted);
+      line-height: 1.45;
+    }
+
+    .trust-item svg {
+      width: 15px;
+      height: 15px;
+      color: var(--color-ink);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .trust-item strong {
+      display: block;
+      color: var(--color-ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 1px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* 响应式断点 */
+    @media (max-width: 920px) {
+      .top-nav-inner {
+        padding: var(--space-xs) var(--space-md);
+      }
+
+      .page-shell {
+        padding: var(--space-sm) var(--space-md) var(--space-md);
+        gap: var(--space-sm);
+      }
+
+      .editorial-title {
+        font-size: 22px;
+        letter-spacing: -0.3px;
+      }
+
+      .workbench {
+        grid-template-columns: 1fr;
+        gap: var(--space-sm);
+      }
+
+      .input-card,
+      .output-card {
+        padding: var(--space-md);
+      }
+
+      .drop-zone,
+      .preview-state {
+        min-height: 228px;
+      }
+
+      .shortcut-hint {
+        display: none;
+      }
+
+      .trust-footer {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .btn {
+        min-height: 38px;
+      }
+
+      .btn--compact {
+        min-height: 32px;
+      }
+
+      .preview-actions,
+      .empty-preview-slots {
+        grid-template-columns: 1fr;
+      }
+
+      .file-name {
+        max-width: 135px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    /* 默认始终锚定暖奶油画布，仅在用户主动切换并保存夜间模式时启用 night */
+    (() => {
+      try {
+        const saved = localStorage.getItem('qr_sms_claude_theme');
+        if (saved === 'night' || saved === 'cream') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch {
+        // 忽略受限存储环境异常
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <div class="wordmark">
+        <span class="spike-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 2.5v19M2.5 12h19M5.2 5.2l13.6 13.6M18.8 5.2 5.2 18.8"/>
+          </svg>
+        </span>
+        <span class="wordmark-text">短信指令提取器</span>
+      </div>
+
+      <div class="nav-cluster" aria-label="本机安全状态与外观设置">
+        <span class="badge-pill">
+          <span class="teal-dot" aria-hidden="true"></span>
+          <code>127.0.0.1</code> 本机运行
+        </span>
+        <span class="badge-pill badge-pill--subtle">内存即焚 · 只读不发信</span>
+        <button class="btn-icon-circular" id="theme-toggle-btn" type="button" aria-label="切换夜间深色画布" title="切换夜间深色画布"></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <section class="editorial-header" aria-label="工具简介">
+      <h1 class="editorial-title">从验证二维码，读出短信指令。</h1>
+      <p class="editorial-lead">将 Google 验证页二维码截图拖入或粘贴至本机工作台，直接提取接收号码与发送内容，核对后复制发送。</p>
+    </section>
+
+    <main class="workbench">
+      <section class="input-card" id="input-panel" aria-labelledby="upload-heading">
+        <div class="card-head">
+          <h2 class="card-title" id="upload-heading">上传二维码</h2>
+          <span class="card-badge" id="input-status">等待截图</span>
+        </div>
+
+        <div class="card-content">
+          <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="点击选择、拖入或粘贴二维码截图">
+            <div class="line-art-icon" aria-hidden="true">
+              <svg viewBox="0 0 56 56" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 6H8a2 2 0 0 0-2 2v4M44 6h4a2 2 0 0 1 2 2v4M6 44v4a2 2 0 0 0 2 2h4" stroke="currentColor"/>
+                <path d="M50 44v4a2 2 0 0 1-2 2h-4" stroke="var(--color-primary)" stroke-width="2.2"/>
+                <rect x="13" y="13" width="11" height="11" rx="2" stroke="currentColor"/>
+                <rect x="32" y="13" width="11" height="11" rx="2" stroke="currentColor"/>
+                <rect x="13" y="32" width="11" height="11" rx="2" stroke="currentColor"/>
+                <path d="M32 32h5v5h-5z" stroke="var(--color-primary)" stroke-width="1.9"/>
+                <path d="M43 32v5M32 43h11" stroke="currentColor"/>
+              </svg>
+            </div>
+
+            <p class="drop-heading">拖入二维码截图，或直接粘贴</p>
+            <p class="drop-shortcut">
+              复制图片后按
+              <kbd id="shortcut-mod">⌘</kbd><kbd>V</kbd>
+              即可开始识别
+            </p>
+            <p class="drop-hint">支持 PNG、JPEG、WebP · 单张最大 8 MB</p>
+
+            <div class="action-row">
+              <button class="btn btn--primary" id="browse-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>
+                </svg>
+                选择图片
+              </button>
+              <button class="btn btn--secondary" id="paste-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="8" y="2" width="8" height="4" rx="1"/>
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                </svg>
+                粘贴截图
+              </button>
+            </div>
+          </div>
+
+          <div class="preview-state" id="preview-state" hidden>
+            <div class="preview-bar">
+              <div class="file-meta">
+                <span class="file-name" id="file-name"></span>
+                <span class="file-size" id="file-size"></span>
+              </div>
+              <div class="preview-bar-actions">
+                <button class="btn btn--text" id="restore-orig-btn" type="button" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/>
+                    <path d="M3 3v5h5"/>
+                  </svg>
+                  还原原图
+                </button>
+                <button class="btn btn--text" id="clear-btn" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                  </svg>
+                  清空
+                </button>
+              </div>
+            </div>
+
+            <div class="preview-stage" id="preview-stage">
+              <div class="crop-viewport" id="crop-viewport" aria-label="二维码预览画面，按住拖拽可框选局部重新识别">
+                <div class="crop-selection" id="crop-selection" hidden></div>
+                <div class="scan-beam" aria-hidden="true"></div>
+              </div>
+              <div class="stage-footer">
+                <span class="stage-chip stage-chip--mono" id="img-dimensions" hidden></span>
+                <span class="stage-chip">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
+                    <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+                  </svg>
+                  拖拽画面可框选识别
+                </span>
+              </div>
+            </div>
+
+            <div class="preview-actions">
+              <button class="btn btn--secondary" id="replace-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>
+                </svg>
+                更换图片
+              </button>
+              <button class="btn btn--secondary" id="paste-again-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="8" y="2" width="8" height="4" rx="1"/>
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                </svg>
+                粘贴新图
+              </button>
+              <button class="btn btn--primary" id="retry-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+                  <path d="M21 3v5h-5"/>
+                </svg>
+                重新提取
+              </button>
+            </div>
+          </div>
+
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp">
+        </div>
+      </section>
+
+      <section class="output-card" aria-labelledby="result-heading" aria-live="polite">
+        <div class="card-head">
+          <h2 class="card-title" id="result-heading">提取结果</h2>
+          <div class="card-badge" id="result-meta">待解析</div>
+        </div>
+
+        <div class="card-content">
+          <div class="result-body" id="result-container"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="trust-footer" aria-label="隐私与安全说明">
+      <div class="trust-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/>
+          <path d="m9.5 12 1.8 1.8 3.5-3.6"/>
+        </svg>
+        <div>
+          <strong>只读提取</strong>
+          工具仅解析并展示指令，绝不自动发送短信或代为完成登录。
+        </div>
+      </div>
+      <div class="trust-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <div>
+          <strong>本地无痕处理</strong>
+          服务仅监听 127.0.0.1，截图、链接与短信正文均不落盘保存。
+        </div>
+      </div>
+      <div class="trust-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v4m0 4h.01"/>
+        </svg>
+        <div>
+          <strong>发送前请核对</strong>
+          国际或境外验证短信可能产生资费，请先确认号码与 Google 域名。
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+      const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+      const MIN_CROP_DISPLAY_PX = 16;
+      const THEME_STORAGE_KEY = 'qr_sms_claude_theme';
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const dom = {
+        inputPanel: document.querySelector('#input-panel'),
+        themeToggleBtn: document.querySelector('#theme-toggle-btn'),
+        fileInput: document.querySelector('#file-input'),
+        dropZone: document.querySelector('#drop-zone'),
+        previewState: document.querySelector('#preview-state'),
+        previewStage: document.querySelector('#preview-stage'),
+        cropViewport: document.querySelector('#crop-viewport'),
+        cropSelection: document.querySelector('#crop-selection'),
+        imgDimensions: document.querySelector('#img-dimensions'),
+        fileName: document.querySelector('#file-name'),
+        fileSize: document.querySelector('#file-size'),
+        inputStatus: document.querySelector('#input-status'),
+        resultMeta: document.querySelector('#result-meta'),
+        resultContainer: document.querySelector('#result-container'),
+        shortcutMod: document.querySelector('#shortcut-mod'),
+        browseBtn: document.querySelector('#browse-btn'),
+        pasteBtn: document.querySelector('#paste-btn'),
+        replaceBtn: document.querySelector('#replace-btn'),
+        pasteAgainBtn: document.querySelector('#paste-again-btn'),
+        retryBtn: document.querySelector('#retry-btn'),
+        restoreOrigBtn: document.querySelector('#restore-orig-btn'),
+        clearBtn: document.querySelector('#clear-btn'),
+      };
+
+      const state = {
+        originalFile: null,
+        currentFile: null,
+        currentImgEl: null,
+        isCropped: false,
+        currentObjectUrl: null,
+        activeController: null,
+        loadingTimerId: null,
+        pasteFlashTimerId: null,
+        activeSessionId: null,
+        sessionPollTimerId: null,
+        sessionTickTimerId: null,
+        sessionRemainingSec: 0,
+        isBusy: false,
+        copyRecipientBtn: null,
+        copyBodyBtn: null,
+        shortcutModLabel: '⌘',
+        cropDrag: null,
+      };
+
+      /**
+       * 安全创建常规 HTML 元素（仅使用受控节点 API 与 textContent，杜绝 XSS 风险）。
+       * @param {string} tag 标签名
+       * @param {object} [options] 属性与类名配置
+       * @param {Array<Node|string|null|undefined>} [children] 子节点集合
+       * @returns {HTMLElement} 创建好的 DOM 节点
+       */
+      function createEl(tag, options = {}, children = []) {
+        const el = document.createElement(tag);
+        if (options.className) el.className = options.className;
+        if (options.text !== undefined) el.textContent = options.text;
+        if (options.type) el.type = options.type;
+        if (options.attrs) {
+          for (const [key, value] of Object.entries(options.attrs)) {
+            if (value !== undefined && value !== null) {
+              el.setAttribute(key, String(value));
+            }
+          }
+        }
+        for (const child of children) {
+          if (child === null || child === undefined) continue;
+          el.append(typeof child === 'string' ? document.createTextNode(child) : child);
+        }
+        return el;
+      }
+
+      /**
+       * 创建统一线宽的线性 SVG 图标，避免用 Unicode 符号充当图标系统。
+       * @param {'check'|'warn'|'error'|'copy'|'external'|'retry'|'upload'|'sun'|'moon'} name 图标名称
+       * @returns {SVGSVGElement} SVG 图标节点
+       */
+      function createIcon(name) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.85');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+
+        const shapes = {
+          check: [{ tag: 'path', d: 'M20 6 9 17l-5-5' }],
+          warn: [
+            { tag: 'path', d: 'M10.3 3.9 1.8 18.4A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z' },
+            { tag: 'path', d: 'M12 9v4m0 4h.01' },
+          ],
+          error: [
+            { tag: 'circle', cx: '12', cy: '12', r: '9' },
+            { tag: 'path', d: 'm15 9-6 6m0-6 6 6' },
+          ],
+          copy: [
+            { tag: 'rect', x: '9', y: '9', width: '13', height: '13', rx: '2' },
+            { tag: 'path', d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' },
+          ],
+          external: [
+            { tag: 'path', d: 'M14 5h5v5M10 14 19 5M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5' },
+          ],
+          retry: [
+            { tag: 'path', d: 'M21 12a9 9 0 1 1-2.64-6.36L21 8' },
+            { tag: 'path', d: 'M21 3v5h-5' },
+          ],
+          upload: [
+            { tag: 'path', d: 'M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2' },
+          ],
+          sun: [
+            { tag: 'circle', cx: '12', cy: '12', r: '4' },
+            { tag: 'path', d: 'M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' },
+          ],
+          moon: [
+            { tag: 'path', d: 'M20.35 14.35A8.5 8.5 0 0 1 9.65 3.65a8.5 8.5 0 1 0 10.7 10.7Z' },
+          ],
+        };
+
+        for (const spec of shapes[name] || []) {
+          const node = document.createElementNS(SVG_NS, spec.tag);
+          for (const [attr, val] of Object.entries(spec)) {
+            if (attr !== 'tag') node.setAttribute(attr, val);
+          }
+          svg.append(node);
+        }
+        return svg;
+      }
+
+      /**
+       * 根据操作系统平台适配粘贴快捷键提示（Mac/iOS 显示 ⌘，其余显示 Ctrl）。
+       */
+      function initPlatformShortcut() {
+        const platform = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+        const isApple = platform.includes('mac') || platform.includes('iphone') || platform.includes('ipad');
+        state.shortcutModLabel = isApple ? '⌘' : 'Ctrl';
+        dom.shortcutMod.textContent = state.shortcutModLabel;
+      }
+
+      /**
+       * 同步更新顶栏圆形外观切换按钮图标与提示文案。
+       * @param {'cream'|'night'} theme 当前画布主题
+       */
+      function renderThemeButton(theme) {
+        const isNight = theme === 'night';
+        const label = isNight ? '切换为暖奶油画布' : '切换为夜间深色画布';
+        dom.themeToggleBtn.setAttribute('aria-label', label);
+        dom.themeToggleBtn.setAttribute('title', label);
+        dom.themeToggleBtn.replaceChildren(createIcon(isNight ? 'sun' : 'moon'));
+      }
+
+      /**
+       * 初始化暖奶油 / 夜间画布切换控制（默认保持暖奶油画布）。
+       */
+      function initThemeControl() {
+        const current = document.documentElement.dataset.theme === 'night' ? 'night' : 'cream';
+        renderThemeButton(current);
+
+        dom.themeToggleBtn.addEventListener('click', () => {
+          const next = document.documentElement.dataset.theme === 'night' ? 'cream' : 'night';
+          document.documentElement.dataset.theme = next;
+          renderThemeButton(next);
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+          } catch {
+            // 忽略隐私模式下不可写 localStorage
+          }
+        });
+      }
+
+      /**
+       * 将字节数格式化为易读的文件体积字符串。
+       * @param {number} bytes 字节数
+       * @returns {string} 格式化后的体积说明
+       */
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      /**
+       * 将文本写入剪贴板，并在浏览器拒绝 Clipboard API 时提供安全回退方案。
+       * @param {string} text 待复制的纯文本
+       * @returns {Promise<boolean>} 是否复制成功
+       */
+      async function copyTextSafe(text) {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          // NOTE: 若环境限制异步剪贴板 API，则降级至临时只读 textarea 复制
+        }
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        helper.style.pointerEvents = 'none';
+        document.body.append(helper);
+        helper.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        helper.remove();
+        return ok;
+      }
+
+      /**
+       * 构建具备即时“已复制”图标反馈的按钮。
+       * @param {string} label 按钮默认文案
+       * @param {string} value 待复制内容
+       * @param {string} [variantClass] 按钮样式类名
+       * @returns {HTMLButtonElement} 绑定好复制逻辑的按钮元素
+       */
+      function createCopyButton(label, value, variantClass = 'btn--secondary btn--compact') {
+        const btn = createEl('button', {
+          type: 'button',
+          className: `btn ${variantClass}`,
+        }, [createIcon('copy'), label]);
+
+        let resetTimer = null;
+        btn.addEventListener('click', async () => {
+          const ok = await copyTextSafe(value);
+          if (resetTimer) window.clearTimeout(resetTimer);
+          btn.replaceChildren(createIcon(ok ? 'check' : 'warn'), ok ? '已复制' : '请手动选择复制');
+          if (ok) btn.classList.add('btn--copied');
+          resetTimer = window.setTimeout(() => {
+            btn.classList.remove('btn--copied');
+            btn.replaceChildren(createIcon('copy'), label);
+          }, 1600);
+        });
+        return btn;
+      }
+
+      /**
+       * 全局粘贴图片时触发左栏暖珊瑚边框轻反馈。
+       */
+      function triggerPasteFlash() {
+        if (state.pasteFlashTimerId !== null) {
+          window.clearTimeout(state.pasteFlashTimerId);
+        }
+        dom.inputPanel.classList.add('is-paste-flash');
+        state.pasteFlashTimerId = window.setTimeout(() => {
+          dom.inputPanel.classList.remove('is-paste-flash');
+          state.pasteFlashTimerId = null;
+        }, 280);
+      }
+
+      /**
+       * 同步切换输入面板操作按钮与取景台扫描线状态，避免提取期间并发提交。
+       * @param {boolean} busy 是否处于解析中
+       */
+      function setBusyState(busy) {
+        state.isBusy = busy;
+        const buttons = [dom.browseBtn, dom.pasteBtn, dom.replaceBtn, dom.pasteAgainBtn, dom.retryBtn, dom.restoreOrigBtn];
+        for (const btn of buttons) {
+          btn.disabled = busy;
+        }
+        dom.previewStage.classList.toggle('is-scanning', busy);
+        dom.inputStatus.textContent = busy
+          ? '正在解析…'
+          : (state.currentFile ? (state.isCropped ? '已载入裁剪区域' : '已载入截图') : '等待截图');
+      }
+
+      /**
+       * 清空当前结果态快捷引用，防止非成功态误触发复制快捷键。
+       */
+      function clearSuccessRefs() {
+        state.copyRecipientBtn = null;
+        state.copyBodyBtn = null;
+      }
+
+      /**
+       * 清理加载阶段定时器，防止请求结束后旧定时器误改 DOM。
+       */
+      function clearLoadingTimer() {
+        if (state.loadingTimerId !== null) {
+          window.clearTimeout(state.loadingTimerId);
+          state.loadingTimerId = null;
+        }
+      }
+
+      /**
+       * 将非负秒数格式化为等宽 MM:SS 倒计时文本。
+       * @param {number} totalSeconds 剩余秒数
+       * @returns {string} 格式化后的倒计时字符串
+       */
+      function formatCountdown(totalSeconds) {
+        const clamped = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+        const minutes = String(Math.floor(clamped / 60)).padStart(2, '0');
+        const seconds = String(clamped % 60).padStart(2, '0');
+        return `${minutes}:${seconds}`;
+      }
+
+      /**
+       * 停止前端会话轮询与倒计时，并按需通知后端关闭后台驻留无头浏览器。
+       * @param {boolean} [notifyBackend=false] 是否向后端发送 DELETE 立即释放无头浏览器
+       */
+      function stopSessionPolling(notifyBackend = false) {
+        if (state.sessionPollTimerId !== null) {
+          window.clearTimeout(state.sessionPollTimerId);
+          state.sessionPollTimerId = null;
+        }
+        if (state.sessionTickTimerId !== null) {
+          window.clearInterval(state.sessionTickTimerId);
+          state.sessionTickTimerId = null;
+        }
+        const sid = state.activeSessionId;
+        state.activeSessionId = null;
+        state.sessionRemainingSec = 0;
+        if (notifyBackend && sid) {
+          fetch(`/api/session/${encodeURIComponent(sid)}`, {
+            method: 'DELETE',
+            keepalive: true,
+          }).catch(() => {});
+        }
+      }
+
+      /**
+       * 释放当前预览图占用的本地 Object URL，避免多次粘贴导致内存泄漏。
+       */
+      function revokePreviewUrl() {
+        if (state.currentObjectUrl) {
+          URL.revokeObjectURL(state.currentObjectUrl);
+          state.currentObjectUrl = null;
+        }
+      }
+
+      /**
+       * 渲染右栏清爽空状态（顶部三步流程 + 底部中文待输出槽位）。
+       */
+      function renderEmptyState() {
+        clearLoadingTimer();
+        clearSuccessRefs();
+        dom.resultMeta.replaceChildren('待解析');
+
+        const stepsData = [
+          ['1', '放入验证二维码', '截取 Google 账号验证页的二维码图片，拖入左栏或按快捷键粘贴。'],
+          ['2', '本机识别并读取', '在内存中识别二维码链接，读取该验证页面提供的短信号码与内容。'],
+          ['3', '复制号码与发送内容', '核对下方提取出的接收号码与发送内容，一键复制后自行发送即可。'],
+        ];
+
+        const list = createEl('ol', { className: 'guide-steps' }, stepsData.map(([num, title, desc]) =>
+          createEl('li', { className: 'guide-step' }, [
+            createEl('span', { className: 'guide-num', text: num, attrs: { 'aria-hidden': 'true' } }),
+            createEl('div', {}, [
+              createEl('strong', { className: 'guide-title', text: title }),
+              createEl('p', { className: 'guide-desc', text: desc }),
+            ]),
+          ])
+        ));
+
+        const topSection = createEl('div', { className: 'empty-top' }, [
+          createEl('p', { className: 'empty-lead', text: '上传二维码截图后，最终提取出的接收号码与发送内容将直接呈现于此。' }),
+          list,
+        ]);
+
+        const placeholderSlots = createEl('div', { className: 'empty-preview-slots', attrs: { 'aria-hidden': 'true' } }, [
+          createEl('div', { className: 'preview-placeholder' }, [
+            createEl('span', { className: 'preview-placeholder-label', text: '接收号码' }),
+            createEl('span', { className: 'preview-placeholder-val', text: '等待提取接收号码…' }),
+          ]),
+          createEl('div', { className: 'preview-placeholder' }, [
+            createEl('span', { className: 'preview-placeholder-label', text: '发送内容' }),
+            createEl('span', { className: 'preview-placeholder-val', text: '等待提取短信发送内容…' }),
+          ]),
+        ]);
+
+        const wrap = createEl('div', { className: 'empty-guide state-enter' }, [topSection, placeholderSlots]);
+        dom.resultContainer.replaceChildren(wrap);
+      }
+
+      /**
+       * 渲染分阶段进度指示与浅暖骨架屏加载状态。
+       */
+      function renderLoadingState() {
+        clearLoadingTimer();
+        clearSuccessRefs();
+        dom.resultMeta.replaceChildren('解析中');
+
+        const step1Icon = createEl('span', { className: 'progress-indicator' }, [createEl('span', { className: 'spinner-ring' })]);
+        const step1 = createEl('li', { className: 'progress-item is-active' }, [
+          step1Icon,
+          createEl('span', { text: '识别图片中的二维码内容' }),
+        ]);
+
+        const step2Icon = createEl('span', { className: 'progress-indicator' }, [createEl('span', { className: 'idle-dot' })]);
+        const step2 = createEl('li', { className: 'progress-item' }, [
+          step2Icon,
+          createEl('span', { text: '读取 Google 验证页面的接收号码与发送内容' }),
+        ]);
+
+        const skeleton = createEl('div', { className: 'skeleton-group', attrs: { 'aria-hidden': 'true' } }, [
+          createEl('div', { className: 'skeleton-block' }, [
+            createEl('div', { className: 'skeleton-line skeleton-line--label' }),
+            createEl('div', { className: 'skeleton-line skeleton-line--value' }),
+          ]),
+          createEl('div', { className: 'skeleton-block' }, [
+            createEl('div', { className: 'skeleton-line skeleton-line--label' }),
+            createEl('div', { className: 'skeleton-line skeleton-line--body' }),
+          ]),
+        ]);
+
+        const view = createEl('div', { className: 'loading-view state-enter' }, [
+          createEl('ul', { className: 'progress-list' }, [step1, step2]),
+          skeleton,
+          createEl('p', { className: 'loading-note', text: '若需打开 Google 验证页面，通常耗时 2–6 秒，请保持此页面开启。' }),
+        ]);
+
+        dom.resultContainer.replaceChildren(view);
+
+        // NOTE: OpenCV 解码通常在百毫秒内完成，延迟切换至第二阶段以准确反映后端无头浏览器等待过程
+        state.loadingTimerId = window.setTimeout(() => {
+          step1.className = 'progress-item is-done';
+          step1Icon.replaceChildren(createIcon('check'));
+          step2.className = 'progress-item is-active';
+          step2Icon.replaceChildren(createEl('span', { className: 'spinner-ring' }));
+        }, 700);
+      }
+
+      /**
+       * 判断号码是否属于国际/境外号段，用于展示温和资费提醒。
+       * @param {string} recipient 短信号码
+       * @returns {boolean} 是否为境外国际号码
+       */
+      function isInternationalNumber(recipient) {
+        return recipient.startsWith('+') && !recipient.startsWith('+86');
+      }
+
+      /**
+       * 渲染精简纯粹的提取成功结果：专注呈现接收号码、发送内容、后台验证等待状态与一键复制。
+       * @param {{recipient: string, body: string}} sms 短信指令载荷
+       * @param {'qr'|'google'} [source] 指令来源
+       * @param {string|null} [sessionId] 后台 Google 验证页保活会话标识
+       */
+      function renderSuccessState(sms, source, sessionId = null) {
+        clearLoadingTimer();
+        stopSessionPolling(false);
+        const sourceText = source === 'qr' ? '直读二维码' : 'Google 验证页';
+        const hasPollingSession = source === 'google' && Boolean(sessionId);
+
+        let banner;
+        if (hasPollingSession) {
+          state.activeSessionId = sessionId;
+          state.sessionRemainingSec = 300;
+
+          const bannerText = createEl('span', { className: 'notice-banner-text' });
+          const stopBtn = createEl('button', {
+            type: 'button',
+            className: 'btn btn--banner-stop',
+            text: '停止等待',
+          });
+
+          const syncCountdownUi = () => {
+            const clock = formatCountdown(state.sessionRemainingSec);
+            dom.resultMeta.replaceChildren(`等待验证 · ${clock}`);
+            bannerText.textContent = `验证页已在后台保持转圈等待（剩余 ${clock}），发送短信后原二维码页将自动跳转。`;
+          };
+
+          syncCountdownUi();
+          banner = createEl('div', { className: 'notice-banner notice-banner--polling' }, [
+            createEl('span', { className: 'spinner-ring spinner-ring--banner', attrs: { 'aria-hidden': 'true' } }),
+            bannerText,
+            stopBtn,
+          ]);
+
+          stopBtn.addEventListener('click', () => {
+            stopSessionPolling(true);
+            dom.resultMeta.replaceChildren('Google 验证页');
+            banner.className = 'notice-banner notice-banner--warn';
+            banner.replaceChildren(
+              createIcon('warn'),
+              createEl('span', {
+                className: 'notice-banner-text',
+                text: '已停止后台等待。若尚未发送短信，建议点击左侧「重新提取」后再发送。',
+              })
+            );
+          });
+
+          state.sessionTickTimerId = window.setInterval(() => {
+            if (state.activeSessionId !== sessionId) return;
+            if (state.sessionRemainingSec > 0) {
+              state.sessionRemainingSec -= 1;
+              syncCountdownUi();
+            }
+          }, 1000);
+
+          const pollSessionStatus = async () => {
+            if (state.activeSessionId !== sessionId) return;
+            try {
+              const resp = await fetch(`/api/session/${encodeURIComponent(sessionId)}`, {
+                cache: 'no-store',
+              });
+              if (state.activeSessionId !== sessionId) return;
+              if (resp.ok) {
+                const statusData = await resp.json();
+                if (state.activeSessionId !== sessionId) return;
+                if (statusData.state === 'polling') {
+                  if (typeof statusData.remaining_seconds === 'number') {
+                    state.sessionRemainingSec = Math.max(0, statusData.remaining_seconds);
+                  }
+                  syncCountdownUi();
+                  state.sessionPollTimerId = window.setTimeout(pollSessionStatus, 2000);
+                  return;
+                }
+                stopSessionPolling(false);
+                if (statusData.state === 'verified') {
+                  dom.resultMeta.replaceChildren('验证已完成');
+                  banner.className = 'notice-banner notice-banner--success';
+                  banner.replaceChildren(
+                    createIcon('check'),
+                    createEl('span', {
+                      className: 'notice-banner-text',
+                      text: statusData.message || 'Google 验证页已确认完成！原二维码页面即将自动跳转。',
+                    })
+                  );
+                } else {
+                  dom.resultMeta.replaceChildren(statusData.state === 'failed' ? '会话已失效' : '等待已结束');
+                  banner.className = 'notice-banner notice-banner--warn';
+                  banner.replaceChildren(
+                    createIcon('warn'),
+                    createEl('span', {
+                      className: 'notice-banner-text',
+                      text: statusData.message || '后台验证等待已结束。',
+                    })
+                  );
+                }
+                return;
+              }
+            } catch {
+              // NOTE: 本地瞬时网络抖动时继续按周期重试，直至超时或主动取消
+            }
+            if (state.activeSessionId === sessionId) {
+              state.sessionPollTimerId = window.setTimeout(pollSessionStatus, 2000);
+            }
+          };
+
+          state.sessionPollTimerId = window.setTimeout(pollSessionStatus, 2000);
+        } else {
+          dom.resultMeta.replaceChildren(sourceText);
+          banner = createEl('div', { className: 'notice-banner notice-banner--success' }, [
+            createIcon('check'),
+            createEl('span', { text: '已提取短信指令，核对无误后请复制并自行发送。' }),
+          ]);
+        }
+
+        const recipientLabelItems = [createEl('span', { className: 'field-label', text: '接收号码' })];
+        if (isInternationalNumber(sms.recipient)) {
+          recipientLabelItems.push(createEl('span', {
+            className: 'soft-chip soft-chip--warn',
+            text: '国际/境外号码 · 留意资费',
+          }));
+        }
+
+        const copyRecipientBtn = createCopyButton('复制号码', sms.recipient, 'btn--secondary btn--compact');
+        const copyBodyBtn = createCopyButton('复制内容', sms.body, 'btn--primary btn--compact');
+        state.copyRecipientBtn = copyRecipientBtn;
+        state.copyBodyBtn = copyBodyBtn;
+
+        const recipientField = createEl('div', { className: 'field-block' }, [
+          createEl('div', { className: 'field-head' }, [
+            createEl('div', { className: 'field-label-wrap' }, recipientLabelItems),
+            copyRecipientBtn,
+          ]),
+          createEl('div', { className: 'data-box data-box--recipient', text: sms.recipient }),
+        ]);
+
+        const bodyField = createEl('div', { className: 'field-block' }, [
+          createEl('div', { className: 'field-head' }, [
+            createEl('div', { className: 'field-label-wrap' }, [
+              createEl('span', { className: 'field-label', text: '发送内容' }),
+              createEl('span', { className: 'soft-chip', text: '原样发送 · 勿改字符' }),
+            ]),
+            copyBodyBtn,
+          ]),
+          createEl('div', { className: 'data-box data-box--body', text: sms.body }),
+        ]);
+
+        const combinedText = `接收号码：${sms.recipient}\n发送内容：${sms.body}`;
+        const copyBothBtn = createCopyButton('同时复制号码与内容', combinedText, 'btn--secondary btn--compact');
+
+        const shortcutHint = createEl('div', { className: 'shortcut-hint', attrs: { 'aria-label': '键盘快捷键提示' } }, [
+          createEl('span', { className: 'shortcut-item' }, [createEl('kbd', { text: 'C' }), '复制内容']),
+          createEl('span', { className: 'shortcut-item' }, [createEl('kbd', { text: 'N' }), '复制号码']),
+          createEl('span', { className: 'shortcut-item' }, [createEl('kbd', { text: 'Esc' }), '清空']),
+        ]);
+
+        const footer = createEl('div', { className: 'result-footer' }, [copyBothBtn, shortcutHint]);
+
+        const stack = createEl('div', { className: 'result-stack state-enter' }, [
+          banner,
+          recipientField,
+          bodyField,
+          footer,
+        ]);
+        dom.resultContainer.replaceChildren(stack);
+      }
+
+      /**
+       * 渲染需手动介入状态（暖琥珀提醒，提供安全链接核验与新标签页打开）。
+       * @param {string} message 后端说明文案
+       * @param {string} [verificationUrl] 经过后端校验的 Google HTTPS 链接
+       */
+      function renderManualState(message, verificationUrl) {
+        clearLoadingTimer();
+        clearSuccessRefs();
+        dom.resultMeta.replaceChildren('需手动确认');
+
+        const banner = createEl('div', { className: 'notice-banner notice-banner--warn' }, [
+          createIcon('warn'),
+          createEl('div', {}, [
+            createEl('span', { className: 'notice-title', text: '需在常规浏览器中手动查看' }),
+            createEl('span', { text: message }),
+          ]),
+        ]);
+
+        const parts = [banner];
+        // NOTE: 前端再次校验外跳链接仅允许 https:// 协议，防止异常协议执行
+        if (typeof verificationUrl === 'string' && verificationUrl.startsWith('https://')) {
+          parts.push(createEl('div', { className: 'field-block' }, [
+            createEl('div', { className: 'field-head' }, [
+              createEl('span', { className: 'field-label', text: '已识别的 Google 验证链接（请核对域名）' }),
+            ]),
+            createEl('div', { className: 'data-box data-box--url', text: verificationUrl }),
+          ]));
+
+          const openLink = createEl('a', {
+            className: 'btn btn--primary',
+            attrs: {
+              href: verificationUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+          }, ['在浏览器打开验证页', createIcon('external')]);
+
+          parts.push(createEl('div', { className: 'recovery-actions' }, [
+            openLink,
+            createCopyButton('复制验证链接', verificationUrl, 'btn--secondary'),
+          ]));
+        }
+
+        dom.resultContainer.replaceChildren(createEl('div', { className: 'recovery-box state-enter' }, parts));
+      }
+
+      /**
+       * 渲染错误状态（暖砖红语义提示与快捷恢复动作）。
+       * @param {string} message 错误原因
+       */
+      function renderErrorState(message) {
+        clearLoadingTimer();
+        clearSuccessRefs();
+        dom.resultMeta.replaceChildren('提取未完成');
+
+        const banner = createEl('div', { className: 'notice-banner notice-banner--danger' }, [
+          createIcon('error'),
+          createEl('div', {}, [
+            createEl('span', { className: 'notice-title', text: '未能提取短信指令' }),
+            createEl('span', { text: message }),
+          ]),
+        ]);
+
+        const actions = [];
+        if (state.currentFile) {
+          const retryBtn = createEl('button', { type: 'button', className: 'btn btn--primary' }, [
+            createIcon('retry'),
+            '重新提取',
+          ]);
+          retryBtn.addEventListener('click', () => processFile(state.currentFile, { isCropped: state.isCropped }));
+          actions.push(retryBtn);
+        }
+
+        const pickBtn = createEl('button', {
+          type: 'button',
+          className: state.currentFile ? 'btn btn--secondary' : 'btn btn--primary',
+        }, [createIcon('upload'), state.currentFile ? '更换图片' : '选择图片']);
+        pickBtn.addEventListener('click', () => dom.fileInput.click());
+        actions.push(pickBtn);
+
+        const tipText = state.currentFile
+          ? '排查建议：若上传的是整屏大图，可直接在左侧预览图上按住拖拽框出二维码局部区域，松手即自动裁剪重识别。'
+          : '排查建议：请确认截图完整包含清晰的二维码边框，适当放大后直接复制粘贴重试。';
+
+        const box = createEl('div', { className: 'recovery-box state-enter' }, [
+          banner,
+          createEl('p', { className: 'recovery-tip', text: tipText }),
+          createEl('div', { className: 'recovery-actions' }, actions),
+        ]);
+
+        dom.resultContainer.replaceChildren(box);
+      }
+
+      /**
+       * 更新左侧取景台的预览图、分辨率徽章及还原原图按钮可见性。
+       * @param {File} file 已校验的图片文件
+       * @param {boolean} isCropped 是否来自局部框选裁剪
+       */
+      function showFilePreview(file, isCropped) {
+        revokePreviewUrl();
+        state.currentFile = file;
+        state.isCropped = isCropped;
+        if (!isCropped) {
+          state.originalFile = file;
+        }
+        state.currentObjectUrl = URL.createObjectURL(file);
+
+        if (state.currentImgEl) {
+          state.currentImgEl.remove();
+          state.currentImgEl = null;
+        }
+        dom.cropSelection.hidden = true;
+        dom.imgDimensions.hidden = true;
+
+        const previewImg = createEl('img', {
+          attrs: {
+            src: state.currentObjectUrl,
+            alt: isCropped ? '已框选裁剪的局部二维码预览' : '已上传的二维码截图预览',
+            draggable: 'false',
+          },
+        });
+
+        previewImg.addEventListener('load', () => {
+          if (state.currentImgEl !== previewImg) return;
+          const prefix = isCropped ? '已裁剪 · ' : '';
+          dom.imgDimensions.textContent = `${prefix}${previewImg.naturalWidth} × ${previewImg.naturalHeight} px`;
+          dom.imgDimensions.hidden = false;
+        });
+
+        dom.cropViewport.prepend(previewImg);
+        state.currentImgEl = previewImg;
+
+        dom.fileName.textContent = file.name || '剪贴板截图.png';
+        dom.fileName.title = dom.fileName.textContent;
+        dom.fileSize.textContent = formatBytes(file.size);
+        dom.restoreOrigBtn.hidden = !(isCropped && state.originalFile);
+        dom.dropZone.hidden = true;
+        dom.previewState.hidden = false;
+      }
+
+      /**
+       * 清空当前已选图片、中止进行中的请求并重置工作台至初始态。
+       */
+      function resetWorkspace() {
+        stopSessionPolling(true);
+        if (state.activeController) {
+          state.activeController.abort();
+          state.activeController = null;
+        }
+        clearLoadingTimer();
+        clearSuccessRefs();
+        revokePreviewUrl();
+        state.originalFile = null;
+        state.currentFile = null;
+        state.isCropped = false;
+        state.cropDrag = null;
+        if (state.currentImgEl) {
+          state.currentImgEl.remove();
+          state.currentImgEl = null;
+        }
+        dom.fileInput.value = '';
+        dom.cropSelection.hidden = true;
+        dom.imgDimensions.hidden = true;
+        dom.restoreOrigBtn.hidden = true;
+        dom.previewState.hidden = true;
+        dom.dropZone.hidden = false;
+        setBusyState(false);
+        renderEmptyState();
+      }
+
+      /**
+       * 校验图片类型与体积，发送至本机 /api/extract 接口并渲染对应结果。
+       * @param {File|null|undefined} file 待处理图片文件
+       * @param {{isCropped?: boolean}} [options] 处理选项
+       */
+      async function processFile(file, options = {}) {
+        if (!file) return;
+        const isCropped = Boolean(options.isCropped);
+        if (!ALLOWED_MIME_TYPES.has(file.type)) {
+          renderErrorState('仅支持 PNG、JPEG 或 WebP 格式的图片文件。');
+          return;
+        }
+        if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
+          renderErrorState('图片不能为空，且单张大小不能超过 8 MB。');
+          return;
+        }
+
+        // NOTE: 新任务启动前停止旧后台等待并中止尚未返回的请求，防止旧会话残留或慢响应覆盖最新结果
+        stopSessionPolling(true);
+        if (state.activeController) {
+          state.activeController.abort();
+        }
+        const controller = new AbortController();
+        state.activeController = controller;
+
+        showFilePreview(file, isCropped);
+        setBusyState(true);
+        renderLoadingState();
+
+        try {
+          const response = await fetch('/api/extract', {
+            method: 'POST',
+            headers: { 'Content-Type': file.type },
+            body: file,
+            signal: controller.signal,
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(data.detail || `服务返回错误状态（${response.status}）`);
+          }
+          if (data.status === 'success' && data.sms) {
+            renderSuccessState(data.sms, data.source, data.session_id || null);
+          } else {
+            renderManualState(
+              data.message || '未自动获取到短信指令，请在浏览器中打开验证链接手动处理。',
+              data.verification_url
+            );
+          }
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          renderErrorState(error?.message || '提取失败，请检查本机服务状态后重试。');
+        } finally {
+          if (state.activeController === controller) {
+            state.activeController = null;
+            setBusyState(false);
+          }
+        }
+      }
+
+      /**
+       * 在内存中将预览图的选区通过离屏 Canvas 裁剪并自动外扩 4% 静区缓冲后提交重识别。
+       * @param {{x: number, y: number, w: number, h: number}} box 相对于图片渲染框的选区像素坐标
+       */
+      function cropAndReextract(box) {
+        const img = state.currentImgEl;
+        if (!img || !img.naturalWidth || !img.naturalHeight) return;
+        const rect = img.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const scaleX = img.naturalWidth / rect.width;
+        const scaleY = img.naturalHeight / rect.height;
+        const padX = box.w * scaleX * 0.04;
+        const padY = box.h * scaleY * 0.04;
+
+        const sx = Math.max(0, Math.floor(box.x * scaleX - padX));
+        const sy = Math.max(0, Math.floor(box.y * scaleY - padY));
+        const ex = Math.min(img.naturalWidth, Math.ceil((box.x + box.w) * scaleX + padX));
+        const ey = Math.min(img.naturalHeight, Math.ceil((box.y + box.h) * scaleY + padY));
+        const sw = ex - sx;
+        const sh = ey - sy;
+        if (sw < 16 || sh < 16) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const croppedFile = new File([blob], '局部裁剪二维码.png', { type: 'image/png' });
+          processFile(croppedFile, { isCropped: true });
+        }, 'image/png');
+      }
+
+      /**
+       * 绑定取景台上的 Pointer 拖拽框选裁剪事件。
+       */
+      function bindCropEvents() {
+        const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+        dom.cropViewport.addEventListener('pointerdown', (event) => {
+          if (state.isBusy || !state.currentImgEl || event.button !== 0) return;
+          const rect = state.currentImgEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          event.preventDefault();
+          dom.cropViewport.setPointerCapture?.(event.pointerId);
+
+          const startX = clamp(event.clientX - rect.left, 0, rect.width);
+          const startY = clamp(event.clientY - rect.top, 0, rect.height);
+          state.cropDrag = { pointerId: event.pointerId, rect, startX, startY, curX: startX, curY: startY };
+          dom.cropSelection.style.left = `${startX}px`;
+          dom.cropSelection.style.top = `${startY}px`;
+          dom.cropSelection.style.width = '0px';
+          dom.cropSelection.style.height = '0px';
+          dom.cropSelection.hidden = false;
+        });
+
+        dom.cropViewport.addEventListener('pointermove', (event) => {
+          const drag = state.cropDrag;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          drag.curX = clamp(event.clientX - drag.rect.left, 0, drag.rect.width);
+          drag.curY = clamp(event.clientY - drag.rect.top, 0, drag.rect.height);
+
+          const left = Math.min(drag.startX, drag.curX);
+          const top = Math.min(drag.startY, drag.curY);
+          const width = Math.abs(drag.curX - drag.startX);
+          const height = Math.abs(drag.curY - drag.startY);
+          dom.cropSelection.style.left = `${left}px`;
+          dom.cropSelection.style.top = `${top}px`;
+          dom.cropSelection.style.width = `${width}px`;
+          dom.cropSelection.style.height = `${height}px`;
+        });
+
+        const finishDrag = (event, cancelled) => {
+          const drag = state.cropDrag;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          state.cropDrag = null;
+          dom.cropSelection.hidden = true;
+          if (cancelled) return;
+
+          const x = Math.min(drag.startX, drag.curX);
+          const y = Math.min(drag.startY, drag.curY);
+          const w = Math.abs(drag.curX - drag.startX);
+          const h = Math.abs(drag.curY - drag.startY);
+          if (w >= MIN_CROP_DISPLAY_PX && h >= MIN_CROP_DISPLAY_PX) {
+            cropAndReextract({ x, y, w, h });
+          }
+        };
+
+        dom.cropViewport.addEventListener('pointerup', (event) => finishDrag(event, false));
+        dom.cropViewport.addEventListener('pointercancel', (event) => finishDrag(event, true));
+      }
+
+      /**
+       * 主动从系统剪贴板读取图片并触发提取。
+       */
+      async function readImageFromClipboard() {
+        if (state.isBusy) return;
+        try {
+          if (!navigator.clipboard?.read) {
+            throw new Error('当前浏览器不支持按钮读取剪贴板，请复制截图后直接按快捷键粘贴。');
+          }
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const matchedType = item.types.find((type) => ALLOWED_MIME_TYPES.has(type));
+            if (matchedType) {
+              const blob = await item.getType(matchedType);
+              const ext = matchedType.split('/')[1];
+              triggerPasteFlash();
+              await processFile(new File([blob], `剪贴板截图.${ext}`, { type: matchedType }));
+              return;
+            }
+          }
+          renderErrorState('剪贴板中未发现图片，请先截取或复制二维码图片。');
+        } catch (error) {
+          if (error?.name === 'NotAllowedError') {
+            renderErrorState('浏览器未授予剪贴板读取权限，请直接在本页按 ⌘V / Ctrl+V 粘贴截图。');
+            return;
+          }
+          renderErrorState(error?.message || '无法读取剪贴板，请改用快捷键粘贴或点击选择图片。');
+        }
+      }
+
+      /**
+       * 绑定页面全局粘贴、拖拽、按钮及单键键盘快捷事件。
+       */
+      function bindEvents() {
+        dom.browseBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          dom.fileInput.click();
+        });
+
+        dom.replaceBtn.addEventListener('click', () => dom.fileInput.click());
+
+        dom.pasteBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          readImageFromClipboard();
+        });
+
+        dom.pasteAgainBtn.addEventListener('click', () => readImageFromClipboard());
+
+        dom.retryBtn.addEventListener('click', () => {
+          if (state.currentFile && !state.isBusy) {
+            processFile(state.currentFile, { isCropped: state.isCropped });
+          }
+        });
+
+        dom.restoreOrigBtn.addEventListener('click', () => {
+          if (state.originalFile && !state.isBusy) {
+            processFile(state.originalFile, { isCropped: false });
+          }
+        });
+
+        dom.clearBtn.addEventListener('click', () => resetWorkspace());
+
+        dom.dropZone.addEventListener('click', () => {
+          if (!state.isBusy) dom.fileInput.click();
+        });
+
+        dom.dropZone.addEventListener('keydown', (event) => {
+          if (event.target === dom.dropZone && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            if (!state.isBusy) dom.fileInput.click();
+          }
+        });
+
+        dom.fileInput.addEventListener('change', () => {
+          const picked = dom.fileInput.files?.[0];
+          if (picked) processFile(picked);
+        });
+
+        window.addEventListener('paste', (event) => {
+          const imageItem = Array.from(event.clipboardData?.items || []).find((item) =>
+            ALLOWED_MIME_TYPES.has(item.type)
+          );
+          if (!imageItem) return;
+          event.preventDefault();
+          const file = imageItem.getAsFile();
+          if (file) {
+            const ext = file.type.split('/')[1] || 'png';
+            triggerPasteFlash();
+            processFile(new File([file], file.name || `粘贴截图.${ext}`, { type: file.type }));
+          }
+        });
+
+        // 单键快捷流：C 复制发送内容、N 复制接收号码、Esc 清空重置
+        window.addEventListener('keydown', (event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
+          const tag = (event.target?.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) return;
+
+          const key = event.key.toLowerCase();
+          if (key === 'escape' && state.currentFile) {
+            event.preventDefault();
+            resetWorkspace();
+          } else if (key === 'c' && state.copyBodyBtn) {
+            event.preventDefault();
+            state.copyBodyBtn.click();
+          } else if (key === 'n' && state.copyRecipientBtn) {
+            event.preventDefault();
+            state.copyRecipientBtn.click();
+          }
+        });
+
+        for (const target of [dom.dropZone, dom.previewState]) {
+          for (const evtName of ['dragenter', 'dragover']) {
+            target.addEventListener(evtName, (event) => {
+              event.preventDefault();
+              dom.dropZone.classList.add('is-dragover');
+            });
+          }
+          for (const evtName of ['dragleave', 'drop']) {
+            target.addEventListener(evtName, (event) => {
+              event.preventDefault();
+              dom.dropZone.classList.remove('is-dragover');
+            });
+          }
+          target.addEventListener('drop', (event) => {
+            const dropped = event.dataTransfer?.files?.[0];
+            if (dropped) processFile(dropped);
+          });
+        }
+
+        // NOTE: 关闭或刷新页面时仅停止前端定时器，不主动终止后端保活会话，以免用户正在手机发短信时验证中断
+        window.addEventListener('beforeunload', () => {
+          stopSessionPolling(false);
+          revokePreviewUrl();
+        });
+      }
+
+      initPlatformShortcut();
+      initThemeControl();
+      bindCropEvents();
+      bindEvents();
+      renderEmptyState();
+    })();
+  </script>
+</body>
+</html>
