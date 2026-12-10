@@ -4,7 +4,7 @@
 
 ## 在线使用
 
-[打开公开工具](https://8765-agqwwxd6iygdjxxwxvwcjnnx6q.instabox.tech/)
+https://8765-agqwwxd6iygdjxxwxvwcjnnx6q.instabox.tech/[打开公开工具](https://8765-agqwwxd6iygdjxxwxvwcjnnx6q.instabox.tech/)
 
 在线使用时，二维码图片会发送到该工具服务器的内存中处理；请只在你信任的实例上传一次性验证二维码。
 
